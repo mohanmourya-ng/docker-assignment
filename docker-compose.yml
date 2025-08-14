@@ -1,0 +1,79 @@
+version: '3.7'
+
+services:
+  frontend:
+    container_name: "frontend"
+    image: frontend:latest
+    ports:
+      - '3000:3000'
+    networks:
+      - mynetwork
+    depends_on:
+      - redis
+      - mysqldb
+      - backend
+      - worker-server
+
+  backend:
+    container_name: "backend"
+    image: backend:latest
+    environment:
+      - PORT=5001
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT}
+      - REDIS_CHANNEL=${REDIS_CHANNEL}
+      - MYSQL_HOST=${MYSQL_HOST}
+      - MYSQL_DATABASE=${MYSQL_DATABASE}
+      - MYSQL_USERNAME=${MYSQL_USER}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+      - MYSQL_TABLE=${MYSQL_TABLE}
+    ports:
+      - '5001:5001'
+    networks:
+      - mynetwork
+    depends_on:
+      - mysqldb
+      - redis
+      - worker-server
+
+  worker-server:
+    container_name: "worker-server"
+    image: worker-server:latest 
+    environment:
+      - PORT=5002
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT}
+      - REDIS_CHANNEL=${REDIS_CHANNEL}
+      - MYSQL_HOST=${MYSQL_HOST}
+      - MYSQL_DATABASE=${MYSQL_DATABASE}
+      - MYSQL_USERNAME=${MYSQL_USER}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+      - MYSQL_TABLE=${MYSQL_TABLE}
+    networks:
+      - mynetwork
+    depends_on:
+      - mysqldb
+      - redis
+
+  mysqldb:
+    container_name: "mysqldb"
+    image: mysql:latest
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+      - MYSQL_DATABASE=${MYSQL_DATABASE}
+      - MYSQL_USER=${MYSQL_USER}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+    networks:
+      - mynetwork
+
+  redis:
+    container_name: "redis-db"
+    image: "redis:latest"
+    networks:
+      - mynetwork
+
+networks:
+  mynetwork:
+    driver: bridge

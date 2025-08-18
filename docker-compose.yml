@@ -3,7 +3,7 @@ version: '3.7'
 services:
   frontend:
     container_name: "frontend"
-    image: frontend:latest
+    image: mohanmourya/frontend:docker-fe
     ports:
       - '3000:3000'
     networks:
@@ -16,7 +16,7 @@ services:
 
   backend:
     container_name: "backend"
-    image: backend:latest
+    image: mohanmourya/backend:docker-be
     environment:
       - PORT=5001
       - REDIS_PASSWORD=${REDIS_PASSWORD}
@@ -39,7 +39,7 @@ services:
 
   worker-server:
     container_name: "worker-server"
-    image: worker-server:latest 
+    image: mohanmourya/worker-server:docker-ws 
     environment:
       - PORT=5002
       - REDIS_PASSWORD=${REDIS_PASSWORD}
@@ -59,7 +59,7 @@ services:
 
   mysqldb:
     container_name: "mysqldb"
-    image: mysql:latest
+    image: mohanmourya/mysql-db:docker-mysql
     environment:
       - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
       - MYSQL_DATABASE=${MYSQL_DATABASE}
@@ -70,7 +70,7 @@ services:
 
   redis:
     container_name: "redis-db"
-    image: "redis:latest"
+    image: mohanmourya/redis-cache:docker-redis
     networks:
       - mynetwork
 

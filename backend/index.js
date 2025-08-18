@@ -70,6 +70,13 @@ const publishToRedis = async (data) => {
 //express
 const app = express();
 app.use(cors());
+// app.use(
+//   cors({
+//     origin: ["http://localhost:3000"], // allow specific origin, fallback to all
+//     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+//     allowedHeaders: ["Content-Type", "Authorization"],
+//   })
+// );
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 

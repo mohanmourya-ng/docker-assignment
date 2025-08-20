@@ -2,12 +2,8 @@
 
 ## Introduction
 
-<figure > 
-<p align="center">
-  <img src="./assets/dataflow_diagram.jpg" alt="Dataflow Diagram" style="background-color:white" />
-  <p align="center">Dataflow Diagram</p> 
-</p>
-</figure>
+![alt text](<Screenshot 2025-08-14 175603.png>)
+
 
 Explanation:
 
@@ -29,10 +25,9 @@ Components:
 You can try it out yourself by cloning the repository and following the instructions below.
 
 ```bash
-git clone https://github.com/titocbd/microservice-architecture-example-using-reactjs-express-redis-and-mysql
-cd microservice-architecture-example-using-reactjs-express-redis-and-mysql
-docker-compose build
-docker-compose up
+git clone https://github.com/mohanmourya-ng/docker-assignment.git
+cd docker-assignment
+docker-compose up -d
 ```
 
 Now visit:

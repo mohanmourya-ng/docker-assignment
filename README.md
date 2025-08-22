@@ -34,4 +34,8 @@ Now visit:
 http://localhost:3000/
 
 
+![alt text](<Screenshot 2025-08-18 133826.png>)
+
+
+
 Thanks for reading!

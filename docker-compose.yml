@@ -1,13 +1,13 @@
-version: '3.7'
+version: '3.9'
 
 services:
   frontend:
     container_name: "frontend"
-    image: mohanmourya/frontend:docker-fe
+    image: frontend:latest
     ports:
-      - '3000:3000'
+      - '80:80'
     networks:
-      - mynetwork
+      - docker
     depends_on:
       - redis
       - mysqldb
@@ -16,7 +16,7 @@ services:
 
   backend:
     container_name: "backend"
-    image: mohanmourya/backend:docker-be
+    image: backend:latest
     environment:
       - PORT=5001
       - REDIS_PASSWORD=${REDIS_PASSWORD}
@@ -31,7 +31,7 @@ services:
     ports:
       - '5001:5001'
     networks:
-      - mynetwork
+      - docker
     depends_on:
       - mysqldb
       - redis
@@ -39,7 +39,7 @@ services:
 
   worker-server:
     container_name: "worker-server"
-    image: mohanmourya/worker-server:docker-ws 
+    image: ws:latest
     environment:
       - PORT=5002
       - REDIS_PASSWORD=${REDIS_PASSWORD}
@@ -52,28 +52,29 @@ services:
       - MYSQL_PASSWORD=${MYSQL_PASSWORD}
       - MYSQL_TABLE=${MYSQL_TABLE}
     networks:
-      - mynetwork
+      - docker
     depends_on:
       - mysqldb
       - redis
 
   mysqldb:
     container_name: "mysqldb"
-    image: mohanmourya/mysql-db:docker-mysql
+    image: mysql:latest
     environment:
       - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
       - MYSQL_DATABASE=${MYSQL_DATABASE}
       - MYSQL_USER=${MYSQL_USER}
       - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+    command: mysqld --init-file=/tmp/init_db.sql
     networks:
-      - mynetwork
+      - docker
 
   redis:
     container_name: "redis-db"
-    image: mohanmourya/redis-cache:docker-redis
+    image: redis:latest
     networks:
-      - mynetwork
+      - docker
 
 networks:
-  mynetwork:
+  docker:
     driver: bridge

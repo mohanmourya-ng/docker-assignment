@@ -3,26 +3,18 @@ FROM node:16-alpine AS builder
 
 WORKDIR /app 
 
-# COPY package*.json ./
-
-# ARG NEXT_PUBLIC_BASE_URL
-# ENV NEXT_PUBLIC_BASE_URL=http://backend:5001
-
 COPY . .
 
-RUN npm install 
+RUN yarn install
 
-RUN npm run build
+RUN yarn build && yarn export
 
-# production image to serve application
-FROM node:16-alpine 
+# Production stage (Nginx)
+FROM nginx:1.21.0-alpine
 
-ENV NODE_ENV=production 
+RUN rm -rf /usr/share/nginx/html/*
+COPY --from=builder /app/out /usr/share/nginx/html
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-COPY --from=builder /app/.next/standalone ./
-COPY --from=builder /app/.next/static ./.next/static
-COPY --from=builder /app/public ./public
-
-EXPOSE 3000
-
-CMD ["node", "server.js"]
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]

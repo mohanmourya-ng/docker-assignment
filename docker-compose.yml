@@ -7,7 +7,7 @@ services:
     ports:
       - '80:80'
     networks:
-      - docker
+      - application
     depends_on:
       - redis
       - mysqldb
@@ -17,21 +17,26 @@ services:
   backend:
     container_name: "backend"
     image: backend:latest
+    entrypoint: ["/bin/sh", "-c", "export MYSQL_PASSWORD=$$(cat /run/secrets/mysql_password) && export REDIS_PASSWORD=$$(cat /run/secrets/redis_password) && exec node index.js"]
     environment:
       - PORT=5001
-      - REDIS_PASSWORD=${REDIS_PASSWORD}
+      # - REDIS_PASSWORD_FILE=/run/secrets/redis_password
       - REDIS_HOST=${REDIS_HOST}
       - REDIS_PORT=${REDIS_PORT}
       - REDIS_CHANNEL=${REDIS_CHANNEL}
       - MYSQL_HOST=${MYSQL_HOST}
       - MYSQL_DATABASE=${MYSQL_DATABASE}
       - MYSQL_USERNAME=${MYSQL_USER}
-      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+      # - MYSQL_PASSWORD_FILE=/run/secrets/mysql_password
       - MYSQL_TABLE=${MYSQL_TABLE}
     ports:
       - '5001:5001'
     networks:
-      - docker
+      - application
+      - database
+    secrets:
+      - redis_password
+      - mysql_password     
     depends_on:
       - mysqldb
       - redis
@@ -40,41 +45,92 @@ services:
   worker-server:
     container_name: "worker-server"
     image: ws:latest
+    entrypoint: ["/bin/sh", "-c", "export MYSQL_PASSWORD=$$(cat /run/secrets/mysql_password) && export REDIS_PASSWORD=$$(cat /run/secrets/redis_password) && exec node index.js"]
     environment:
       - PORT=5002
-      - REDIS_PASSWORD=${REDIS_PASSWORD}
+      # - REDIS_PASSWORD_FILE=/run/secrets/redis_password
       - REDIS_HOST=${REDIS_HOST}
       - REDIS_PORT=${REDIS_PORT}
       - REDIS_CHANNEL=${REDIS_CHANNEL}
       - MYSQL_HOST=${MYSQL_HOST}
       - MYSQL_DATABASE=${MYSQL_DATABASE}
       - MYSQL_USERNAME=${MYSQL_USER}
-      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+      # - MYSQL_PASSWORD_FILE=/run/secrets/mysql_password
       - MYSQL_TABLE=${MYSQL_TABLE}
     networks:
-      - docker
+      - application
+      - database
+    secrets:
+      - redis_password
+      - mysql_password    
     depends_on:
       - mysqldb
       - redis
 
   mysqldb:
     container_name: "mysqldb"
-    image: mysql:latest
+    image: mysql:8.0
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./mysqldb/init_db.sql:/tmp/init_db.sql
     environment:
-      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+      - MYSQL_ROOT_PASSWORD_FILE=/run/secrets/mysql_root_password
       - MYSQL_DATABASE=${MYSQL_DATABASE}
       - MYSQL_USER=${MYSQL_USER}
-      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+      - MYSQL_PASSWORD_FILE=/run/secrets/mysql_password
     command: mysqld --init-file=/tmp/init_db.sql
     networks:
-      - docker
+      # - application
+      - database
+    secrets:
+      - mysql_root_password
+      - mysql_password
 
   redis:
     container_name: "redis-db"
-    image: redis:latest
+    image: redis:7
+    environment:
+      - REDIS_PASSWORD_FILE=/run/secrets/redis_password
+    command: >
+      sh -c "redis-server --requirepass $$(cat /run/secrets/redis_password)"   
     networks:
-      - docker
+      # - application
+      - database
+    secrets:
+      - redis_password
+
+  bench:
+    image: docker/docker-bench-security
+    container_name: docker-bench
+    privileged: true
+    network_mode: host
+    pid: host
+    userns_mode: host
+    volumes:
+      - /var/lib:/var/lib:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /usr/lib/systemd:/usr/lib/systemd:ro
+      - /usr/bin/docker:/usr/bin/docker:ro
+      - /etc:/etc:ro
+      - ./output:/output
+    entrypoint:
+      - sh
+      - -c
+      - ./docker-bench-security.sh | tee /output/bench-report-$$(date +%F_%H-%M-%S).log
 
 networks:
-  docker:
+  application:
     driver: bridge
+  database:
+    driver: bridge  
+
+secrets:
+  mysql_root_password:
+    file: ./secrets/mysql_root_password.txt
+  mysql_password:
+    file: ./secrets/mysql_password.txt 
+  redis_password:
+    file: ./secrets/redis_password.txt
+
+volumes:
+  db_data:
